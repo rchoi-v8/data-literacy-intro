@@ -134,6 +134,8 @@
 <p class="sec">요청 사항</p>
 <p>아직 참여하지 않은 분들의 응답에 영향을 줄 수 있으므로, 12월 18일까지는 연구 목적을 다른 분께 알리지 말아 주시기 바랍니다. 궁금하신 점은 부산대학교 최렘(${CONTACT})으로 문의해 주십시오.</p>`;
 
+  const CLOSE_AT = new Date('2026-12-09T21:00:00+09:00');
+  const isClosed = () => !IS_TEST && Date.now() >= CLOSE_AT.getTime();
   const app = document.getElementById('app');
   const quitBtn = document.getElementById('quitBtn');
   const codeLine = document.getElementById('codeLine');
@@ -226,6 +228,10 @@ ${driverCard('드라이버 A', card.a, 'pa')}${driverCard('드라이버 B', card
       app.innerHTML = '<h2>이미 참여하셨습니다.</h2><p>이 설문은 한 번만 참여하실 수 있습니다. 참여해 주셔서 감사합니다.</p>';
       return;
     }
+    if (isClosed()) {
+      app.innerHTML = '<h2>응답 수집이 끝났습니다.</h2><p>참여해 주신 모든 분께 진심으로 감사드립니다.</p>';
+      return;
+    }
     app.innerHTML = `
 <div class="flag" aria-hidden="true"></div>
 <div class="title"><h1>F1 레이스 순위 예측</h1><span class="pill">약 5분</span></div>
@@ -252,7 +258,9 @@ ${driverCard('드라이버 A', card.a, 'pa')}${driverCard('드라이버 B', card
     const upd = () => { go.disabled = !(c1.checked && c2.checked); [c1, c2].forEach(c => c.closest('.opt').classList.toggle('on', c.checked)); };
     c1.onchange = upd; c2.onchange = upd;
     go.onclick = async () => {
-      if (busy) return; busy = true; go.disabled = true;
+      if (busy) return;
+      if (isClosed()) return viewStart();
+      busy = true; go.disabled = true;
       try {
         const s = await rpc('f1_start', { p_src: SRC, p_test: IS_TEST });
         code = s.code; localStorage.setItem(STORE, code); localStorage.removeItem(STORE + '_practice');
